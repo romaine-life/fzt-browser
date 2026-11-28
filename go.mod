@@ -4,8 +4,8 @@ go 1.26.1
 
 require (
 	github.com/gdamore/tcell/v2 v2.13.10
-	github.com/romaine-life/fzt v0.2.121
-	github.com/romaine-life/fzt-terminal v0.1.210
+	github.com/romaine-life/fzt v0.2.122
+	github.com/romaine-life/fzt-terminal v0.1.211
 )
 
 require (
@@ -20,7 +20,7 @@ require (
 	github.com/mtibben/percent v0.2.1 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/romaine-life/auth v0.1.72 // indirect
-	github.com/romaine-life/fzt-frontend v0.1.93 // indirect
+	github.com/romaine-life/fzt-frontend v0.1.94 // indirect
 	golang.org/x/crypto v0.58.0 // indirect
 	golang.org/x/sys v0.49.0 // indirect
 	golang.org/x/term v0.47.0 // indirect
