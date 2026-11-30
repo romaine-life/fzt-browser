@@ -53,7 +53,7 @@ its entry in pipeline-templates' `fleet.json` (PIPT-12).
   `github.com/romaine-life/fzt-terminal` as its `go.dependencies`; strip-owner starts
   the Go suite's take-up when it delivers a change to either.
 
-Run `ci-check` before a push. The release assets are `fzt.wasm`, `fzt-terminal.js`,
+Run `pull-request check` before a push. The release assets are `fzt.wasm`, `fzt-terminal.js`,
 `fzt-terminal.css`, `fzt-web.js`, `fzt-dom-renderer.js`, `wasm_exec.js`,
 `PerfectDOSVGA437.ttf`, and `SymbolsNerdFontMono-Regular.ttf`.
 
