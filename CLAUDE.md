@@ -1,22 +1,28 @@
 # fzt-browser
 
-Browser renderer for fzt. Compiles the Go engine to WASM and bundles the JavaScript/CSS shim that talks to it. Consumed by `my-homepage` and `fzt-showcase`.
+Browser renderer for fzt. Compiles the Rust fzt to WebAssembly and bundles the JavaScript/CSS shim that talks to it. Consumed by `my-homepage` and `fzt-showcase`.
 
 ## Contents
 
-- `main.go` — Go-side WASM entry point (`//go:build js && wasm`); `version.go` hands the release the suite stamps into `main.version` to `render.Version`. Imports `fzt/core` and `fzt-terminal/tui` for headless session rendering. Exposes a `fzt` global on window.
-The JavaScript, CSS and fonts live in `release/assets/go/`, which the release suite copies into every release beside the WASM:
+- `src/lib.rs` — the Rust fzt (the fzt repository's `rust/`, with no terminal) compiled to
+  WebAssembly (`cargo build --release --target wasm32-unknown-unknown`, `fzt_browser.wasm`,
+  released as `fzt.wasm`). It exports one entry, `fzt_call`: a JSON request (`{fn, args}`) in, a
+  JSON answer out, which `fzt-terminal.js`'s loader (`fztFromExports`) turns into the `fzt`
+  global the Go build set, the same functions taking and answering the same values, objects
+  in the same key order, errors as `Error`s. The module takes its clock from the page
+  (`env.fzt_now_ms`, `Date.now`). It was Go (Go's WASM and `wasm_exec.js`) until ATT-70.
+The JavaScript, CSS and fonts live in `release/assets/rust-wasm32-unknown-unknown/` (the release part's own folder), which the release suite copies into every release beside the WASM:
 
 - `fzt-terminal.js` — Core browser terminal: ANSI parser, grid renderer (styled HTML spans), font metrics, keyboard forwarding, resize observer. Factory: `createFztTerminal(container, options)`.
 - `fzt-web.js` — Higher-level wrapper with Catppuccin Mocha defaults (palette, Perfect DOS VGA 437 font, Nerd Font icons). Factory: `createFztWeb(container, options)`.
 - `fzt-dom-renderer.js` — Alternative DOM renderer using structured data API (`getVisibleRows`, `getPromptState`, `getUIState`) instead of ANSI parsing. Renders native DOM elements with CSS classes.
 - `fzt-terminal.css` — CRT terminal styles: scanline overlay, vignette, cursor blink, custom properties (`--fzt-*`).
 - `PerfectDOSVGA437.ttf`, `SymbolsNerdFontMono-Regular.ttf` — the text and icon fonts `fzt-web.js` names; `fzt-terminal.css` declares them by these relative paths, so a page serving the release assets from one folder gets them.
-- `wasm_exec.js` — Go's WASM runtime (the `Go` global), released from the toolchain that built `fzt.wasm` so a page always loads the matching one. Not checked in; the release suite copies it from `go env GOROOT` for every js/wasm build.
+- No `wasm_exec.js` any more: the Rust module needs no runtime. A page that still loads one (my-homepage's and fzt-desktop's `index.html`) loads a script nothing uses.
 
 ## WASM API
 
-The Go code exposes a global `fzt` object:
+The module, through `fzt-terminal.js`'s loader, exposes a global `fzt` object:
 
 - `fzt.loadYAML(yaml)` — parse YAML items
 - `fzt.setFrontend({name, version})` — register frontend identity
@@ -34,28 +40,27 @@ The Go code exposes a global `fzt` object:
 
 ## Dependencies
 
-- `github.com/romaine-life/fzt` — engine (state, scoring, tree logic, YAML parsing, render abstractions)
-- `github.com/romaine-life/fzt-terminal` — headless session + palette injection via tui (which in turn pulls in fzt-frontend)
-- `github.com/gdamore/tcell/v2` — terminal screen library (used by the headless session)
+- `fzt` — the Rust fzt (the fzt repository's `rust/`, a git dependency at a tag) with no
+  terminal: engine, YAML loading and the renderer. Nothing from fzt-terminal or fzt-frontend.
+- `serde_json` — the JSON the one export takes and answers, keys kept in order.
 
 ## CI
 
 Forgejo is the home for checks, dependency updates and releases. The repo keeps no
-workflows of its own: its CI is pipeline-templates' `go` and `release` suites, set by
-its entry in pipeline-templates' `fleet.json` (PIPT-12).
+workflows of its own: its CI is pipeline-templates' `rust` and `release` suites, set by
+its topics in infra-bootstrap's list (PIPT-12): `ci-rust`, `ci-release`, `release-rust`
+and `rust-build-wasm`.
 
-- **Pull requests:** gofmt, and `go vet` with `GOOS=js GOARCH=wasm` (the only
-  platform this code builds for).
-- **Merges:** each merge that changes the code or `release/assets/go/` releases the
-  next `v0.1.N`: `fzt.wasm`, the toolchain's `wasm_exec.js` and the six files in
-  `release/assets/go/`.
-- **Take-ups:** `fleet.json` names `github.com/romaine-life/fzt` and
-  `github.com/romaine-life/fzt-terminal` as its `go.dependencies`; strip-owner starts
-  the Go suite's take-up when it delivers a change to either.
+- **Pull requests:** rustfmt, clippy and the tests on the host (the `rlib` beside the
+  `cdylib` lets them call the bridge natively), and the release's check build for
+  `wasm32-unknown-unknown`.
+- **Merges:** each merge that changes the code or the release assets releases the next
+  `v0.1.N`: `fzt.wasm` (Cargo.toml's `file`) and the six files in
+  `release/assets/rust-wasm32-unknown-unknown/`.
 
 Run `pull-request check` before a push. The release assets are `fzt.wasm`, `fzt-terminal.js`,
-`fzt-terminal.css`, `fzt-web.js`, `fzt-dom-renderer.js`, `wasm_exec.js`,
-`PerfectDOSVGA437.ttf`, and `SymbolsNerdFontMono-Regular.ttf`.
+`fzt-terminal.css`, `fzt-web.js`, `fzt-dom-renderer.js`, `PerfectDOSVGA437.ttf`, and
+`SymbolsNerdFontMono-Regular.ttf`.
 
 Each release also publishes the npm package `@romaine-life/fzt-browser` to Forgejo's
 registry at the release's version: `package.json` lists `dist`, which holds the release

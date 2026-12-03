@@ -226,6 +226,47 @@ function shouldForwardKey(e, isActive, isEditMode, extraCheck) {
   return FZT_FORWARD_KEYS.includes(e.key);
 }
 
+// ── The WASM ───────────────────────────────────────────────────
+// fzt.wasm is the Rust fzt (ATT-70). It exports one entry, fzt_call, taking a JSON
+// request ({fn, args}) and answering JSON; this sets the `fzt` global the Go build
+// set, each function taking and returning what it did: objects, null, or an Error.
+// The module's clock is the page's (Date.now), as it has none of its own.
+
+const FZT_FUNCTIONS = [
+  "init", "handleKey", "clickRow", "resize", "loadYAML", "setLabel", "setIdentity",
+  "addCommands", "setFrontend", "hidePalette", "setStatus", "clearStatus",
+  "enterPromptMode", "getVisibleRows", "getPromptState", "getUIState",
+];
+
+export function fztFromExports(x) {
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  // JSON has no undefined; the module reads this as one, as Go read an undefined argument.
+  const keep = (k, v) => (v === undefined ? { $undefined: true } : v);
+  const call = (name, args) => {
+    const req = enc.encode(JSON.stringify({ fn: name, args }, keep));
+    const p = x.fzt_alloc(req.length);
+    new Uint8Array(x.memory.buffer, p, req.length).set(req);
+    const out = x.fzt_call(p, req.length);
+    const n = x.fzt_answer_len();
+    const text = dec.decode(new Uint8Array(x.memory.buffer, out, n));
+    x.fzt_free(out, n);
+    const v = JSON.parse(text);
+    if (v && typeof v === "object" && !Array.isArray(v) && "$error" in v) return new Error(v.$error);
+    return v;
+  };
+  const fzt = {};
+  for (const name of FZT_FUNCTIONS) fzt[name] = (...args) => call(name, args);
+  return fzt;
+}
+
+export const FZT_IMPORTS = { env: { fzt_now_ms: () => Date.now() } };
+
+async function loadFztWasm(url) {
+  const { instance } = await WebAssembly.instantiateStreaming(fetch(url), FZT_IMPORTS);
+  globalThis.fzt = fztFromExports(instance.exports);
+}
+
 // ── Factory ────────────────────────────────────────────────────
 // Creates an fzt terminal instance bound to a container element.
 //
@@ -355,12 +396,7 @@ export function createFztTerminal(container, options = {}) {
       await document.fonts.ready;
       charSize = measureChar(fontFamily);
 
-      const go = new Go();
-      const result = await WebAssembly.instantiateStreaming(
-        fetch(wasmUrl),
-        go.importObject
-      );
-      go.run(result.instance);
+      await loadFztWasm(wasmUrl);
       ready = true;
 
       // Wire keyboard listener

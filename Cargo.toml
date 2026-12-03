@@ -1,0 +1,29 @@
+[package]
+name = "fzt-browser"
+version = "0.1.0"
+edition = "2024"
+description = "fzt in a browser: the Rust fzt as WebAssembly behind the page's fzt global"
+repository = "https://forgejo.romaine.life/romaine-life/fzt-browser"
+publish = false
+
+[lib]
+# cdylib is fzt.wasm; rlib lets the tests call it natively.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# The Rust fzt, with no terminal: a page draws its frames.
+fzt = { git = "https://forgejo.romaine.life/romaine-life/fzt", tag = "v0.2.126", default-features = false }
+# Answers keep their keys in the order the Go bridge set them.
+serde_json = { version = "1", features = ["preserve_order"] }
+
+# The release builds this crate for the page (pipeline-templates' rust-build-wasm) and publishes
+# its module under the name the pages load.
+[package.metadata.pipeline-templates.targets.wasm32-unknown-unknown]
+file = "fzt.wasm"
+
+[profile.release]
+opt-level = "s"
+lto = true
+
+# A worktree sits inside the main checkout: this keeps cargo from looking up into it.
+[workspace]
