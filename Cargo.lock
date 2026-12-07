@@ -54,8 +54,8 @@ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
 name = "fzt"
-version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ix/fzt?tag=v0.2.134#d545d9c0a1690cd076b386583af50312e4e7493e"
+version = "0.2.138"
+source = "git+https://forgejo.romaine.life/ix/fzt?tag=v0.2.140#4956e63bb239b3387a0bf0e843eda006eacaf5e4"
 dependencies = [
  "gopath",
  "gostrings",
@@ -74,8 +74,8 @@ dependencies = [
 
 [[package]]
 name = "gopath"
-version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ix/gopath?tag=v0.1.4#9b85cb307481a43fcb0d4b0823b0a67f7a3a4b08"
+version = "0.1.6"
+source = "git+https://forgejo.romaine.life/ix/gopath#adf59815feded052b31ac92103dd90f212ab4d29"
 dependencies = [
  "gostrings",
  "windows-sys",
@@ -84,7 +84,7 @@ dependencies = [
 [[package]]
 name = "gostrings"
 version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ix/gostrings?tag=v0.1.4#0cfa9cbfa783b97826a1e70c20c684c9e9447a2b"
+source = "git+https://forgejo.romaine.life/ix/gostrings#42c2b1adab4d016384f58701d4b113cba3d9148a"
 
 [[package]]
 name = "hashbrown"
@@ -239,7 +239,7 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 [[package]]
 name = "uniseg"
 version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ix/uniseg?tag=v0.1.0#f75efd53be784e2ceff17bec67dc5d8961bdff97"
+source = "git+https://forgejo.romaine.life/ix/uniseg#9924adeb1151aa184eb520d00d08e742c0eb6516"
 
 [[package]]
 name = "windows-link"
