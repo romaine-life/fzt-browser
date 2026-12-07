@@ -12,7 +12,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 # The Rust fzt, with no terminal: a page draws its frames.
-fzt = { git = "https://forgejo.romaine.life/ordos/fzt", tag = "v0.2.134", default-features = false }
+fzt = { git = "https://forgejo.romaine.life/ix/fzt", tag = "v0.2.134", default-features = false }
 # Answers keep their keys in the order the Go bridge set them.
 serde_json = { version = "1", features = ["preserve_order"] }
 
